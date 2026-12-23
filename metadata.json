@@ -1,0 +1,8 @@
+{
+  "name": "Elite Academy – Nurturing Aspirants",
+  "description": "Empowering ACCA students and accounting professionals in India, UK and the Gulf with globally recognized training and UK-based accounting service expertise.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

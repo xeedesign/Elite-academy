@@ -1,0 +1,9 @@
+/about          /about-us                      301
+/about/         /about-us                      301
+/courses        /courses-and-training          301
+/courses/       /courses-and-training          301
+/uk-accounting  /uk-accounting-and-bookkeeping 301
+/uk-accounting/ /uk-accounting-and-bookkeeping 301
+/contact        /contact-us                    301
+/contact/       /contact-us                    301
+/*              /index.html                    200

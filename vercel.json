@@ -1,0 +1,32 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/about",
+      "destination": "/about-us",
+      "permanent": true
+    },
+    {
+      "source": "/courses",
+      "destination": "/courses-and-training",
+      "permanent": true
+    },
+    {
+      "source": "/uk-accounting",
+      "destination": "/uk-accounting-and-bookkeeping",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact-us",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!assets/|src/assets/|api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
