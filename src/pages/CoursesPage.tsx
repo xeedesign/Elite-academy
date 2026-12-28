@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {Link, useLocation} from 'react-router-dom';
+import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {ArrowUpRight, Check} from 'lucide-react';
 import {
   BRAND_ASSETS,
@@ -19,17 +19,21 @@ type CourseFilter = 'All' | 'ACCA Tuition' | 'Software Training';
 export function CoursesPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState<CourseFilter>('All');
-  const activeHash = location.hash ? location.hash.slice(1) : '';
+  const routeState = location.state as {section?: unknown} | null;
+  const activeSection =
+    (typeof routeState?.section === 'string' ? routeState.section : '') ||
+    location.hash.slice(1);
 
   usePageMetadata({
     title: 'Courses | Elite Academy – ACCA Tuition & Software Training',
     description:
       'Explore ACCA Tuition – Online & Offline and Software Training in Xero, QuickBooks, Dext, Hubdoc, Clear Books, Power BI, Free\u00A0Agent and Iris at Elite Academy.',
-    path: '/courses-and-training',
+    path: '/courses',
     breadcrumbs: [
       {name: 'Home', path: '/'},
-      {name: 'Courses & Training', path: '/courses-and-training'},
+      {name: 'Courses & Training', path: '/courses'},
     ],
     ogImage: BRAND_ASSETS.softwareWorkspace,
   });
@@ -40,8 +44,12 @@ export function CoursesPage() {
   const softwareCourses = COURSE_OFFERINGS.filter((c) => c.category === 'Software Training');
 
   useEffect(() => {
-    if (!location.hash) return;
-    const id = location.hash.slice(1);
+    if (location.hash) {
+      navigate('/courses', {replace: true, state: {section: activeSection}});
+      return;
+    }
+    if (!activeSection) return;
+    const id = activeSection;
     if (
       (id === 'acca-tuition' && activeFilter === 'Software Training') ||
       ((id === 'software-training' ||
@@ -67,7 +75,7 @@ export function CoursesPage() {
     }, 260);
 
     return () => window.clearTimeout(timer);
-  }, [location.hash, location.key, activeFilter]);
+  }, [activeSection, activeFilter, location.hash, location.key, navigate]);
 
   const showAcca = activeFilter === 'All' || activeFilter === 'ACCA Tuition';
   const showSoftware = activeFilter === 'All' || activeFilter === 'Software Training';
@@ -119,7 +127,7 @@ export function CoursesPage() {
               id={accaCourse.id}
               data-anim="reveal"
               className={`scroll-mt-28 bg-brand-white text-brand-navy rounded-xl p-8 sm:p-12 border shadow-sm hover:shadow-md flex flex-col justify-between gap-8 transition-all duration-300 ${
-                activeHash === accaCourse.id
+                activeSection === accaCourse.id
                   ? 'border-brand-teal ring-2 ring-brand-teal/25'
                   : 'border-brand-light-grey/75 hover:border-brand-teal'
               }`}
@@ -163,7 +171,8 @@ export function CoursesPage() {
 
               <div className="pt-6 border-t border-brand-light-grey/50 flex flex-wrap items-center justify-between gap-4">
                 <MagneticLink
-                  to={`/contact-us?course=${encodeURIComponent(accaCourse.title)}`}
+                  to="/contact-us"
+                  state={{course: accaCourse.title}}
                   className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-brand-teal text-brand-dark-navy rounded-md hover:bg-brand-light-teal shadow-sm transition-colors whitespace-nowrap"
                 >
                   <span>Enquire Now</span>
@@ -203,7 +212,7 @@ export function CoursesPage() {
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
             >
               {softwareCourses.map((course, index) => {
-                const isHighlighted = activeHash === course.id;
+                const isHighlighted = activeSection === course.id;
                 return (
                   <article
                     key={course.id}
@@ -237,7 +246,8 @@ export function CoursesPage() {
 
                     <div className="pt-5 border-t border-brand-light-grey/50">
                       <MagneticLink
-                        to={`/contact-us?course=${encodeURIComponent(course.title)}`}
+                        to="/contact-us"
+                        state={{course: course.title}}
                         className="w-full inline-flex items-center justify-between px-5 py-3 text-sm font-semibold bg-brand-teal text-brand-dark-navy rounded-md hover:bg-brand-light-teal shadow-sm transition-colors"
                       >
                         <span>Enquire Now</span>
@@ -262,7 +272,7 @@ export function CoursesPage() {
             <div
               data-anim="reveal"
               className={`bg-brand-white text-brand-navy rounded-xl p-8 sm:p-12 border shadow-sm hover:shadow-md flex flex-col justify-between gap-8 transition-all duration-300 ${
-                activeHash === 'uk-live-practical-training'
+                activeSection === 'uk-live-practical-training'
                   ? 'border-brand-teal ring-2 ring-brand-teal/25'
                   : 'border-brand-light-grey/75 hover:border-brand-teal'
               }`}
@@ -308,14 +318,15 @@ export function CoursesPage() {
 
               <div className="pt-6 border-t border-brand-light-grey/50 flex flex-wrap items-center gap-4">
                 <MagneticLink
-                  to="/contact-us?course=UK%20Accounting%20%26%20Bookkeeping%20Services"
+                  to="/contact-us"
+                  state={{course: 'UK Accounting & Bookkeeping Services'}}
                   className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-brand-teal text-brand-dark-navy rounded-md hover:bg-brand-light-teal shadow-sm transition-colors whitespace-nowrap"
                 >
                   <span>Enquire Now</span>
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                 </MagneticLink>
                 <Link
-                  to="/uk-accounting-and-bookkeeping"
+                  to="/uk-accounting"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-navy hover:text-brand-teal transition-colors"
                 >
                   <span>View UK Accounting &amp; Bookkeeping Services</span>

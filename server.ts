@@ -1,11 +1,17 @@
 import express from 'express';
+import {config as loadDotEnv} from 'dotenv';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {validateMobileNumber} from './src/utils/phoneValidation.ts';
+import {PRODUCTION_SITE_ORIGIN} from './src/utils/site.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load local server environment from the project root before Vite is created.
+// Existing deployment environment variables keep priority (dotenv override defaults to false).
+loadDotEnv({path: path.resolve(__dirname, '.env')});
 
 const ALLOWED_COURSES = [
   'ACCA Tuition – Online & Offline',
@@ -115,37 +121,37 @@ async function startServer() {
 
   const legacyRouteRedirects: Array<[string[], string]> = [
     [['/about', '/about/'], '/about-us'],
-    [['/courses', '/courses/'], '/courses-and-training'],
-    [['/uk-accounting', '/uk-accounting/'], '/uk-accounting-and-bookkeeping'],
+    [['/courses-and-training', '/courses-and-training/'], '/courses'],
+    [['/uk-accounting-and-bookkeeping', '/uk-accounting-and-bookkeeping/'], '/uk-accounting'],
     [['/contact', '/contact/'], '/contact-us'],
   ];
 
+  app.use((req, res, next) => {
+    const normalizedPath = req.path.replace(/\/+$/, '') || '/';
+    if (
+      req.path !== normalizedPath &&
+      ['/', '/about-us', '/courses', '/uk-accounting', '/contact-us'].includes(normalizedPath)
+    ) {
+      res.redirect(301, normalizedPath);
+      return;
+    }
+    next();
+  });
+
   for (const [paths, destination] of legacyRouteRedirects) {
-    app.get(paths, (req, res) => {
-      const queryIndex = req.originalUrl.indexOf('?');
-      const query = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : '';
-      res.redirect(301, `${destination}${query}`);
+    app.get(paths, (_req, res) => {
+      res.redirect(301, destination);
     });
   }
 
-  app.get('/sitemap.xml', (req, res) => {
-    const rawProto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
-    const proto = rawProto === 'http' ? 'http' : 'https';
-    const rawHost = (req.get('x-forwarded-host') || req.get('host') || 'eliteacademy.biz')
-      .split(',')[0]
-      .trim();
-    const safeHost = /^[a-zA-Z0-9.:-]+$/.test(rawHost) ? rawHost : 'eliteacademy.biz';
-    const envSiteUrl = process.env.SITE_URL?.trim();
-    const baseUrl = (envSiteUrl && /^https?:\/\/[a-zA-Z0-9.:-]+$/.test(envSiteUrl.replace(/\/+$/, ''))
-      ? envSiteUrl
-      : `${proto}://${safeHost}`
-    ).replace(/\/+$/, '');
+  app.get('/sitemap.xml', (_req, res) => {
+    const baseUrl = PRODUCTION_SITE_ORIGIN;
 
     const routes = [
       '/',
       '/about-us',
-      '/courses-and-training',
-      '/uk-accounting-and-bookkeeping',
+      '/courses',
+      '/uk-accounting',
       '/contact-us',
     ];
     const xml = [
@@ -162,8 +168,8 @@ async function startServer() {
     const distDir = path.resolve(__dirname, 'dist');
     const cleanRoutes = new Set([
       '/about-us',
-      '/courses-and-training',
-      '/uk-accounting-and-bookkeeping',
+      '/courses',
+      '/uk-accounting',
       '/contact-us',
     ]);
 
@@ -193,6 +199,8 @@ async function startServer() {
   } else {
     const {createServer: createViteServer} = await import('vite');
     const vite = await createViteServer({
+      root: __dirname,
+      envDir: __dirname,
       server: {middlewareMode: true},
       appType: 'spa',
     });

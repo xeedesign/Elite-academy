@@ -27,16 +27,18 @@ function resetScrollInstant() {
 
 function LegacyRedirect({to}: {to: string}) {
   const location = useLocation();
-  return (
-    <Navigate
-      to={{
-        pathname: to,
-        search: location.search,
-        hash: location.hash,
-      }}
-      replace
-    />
-  );
+  const currentState =
+    location.state && typeof location.state === 'object'
+      ? (location.state as Record<string, unknown>)
+      : {};
+  const course = new URLSearchParams(location.search).get('course');
+  const section = location.hash.slice(1);
+  const state = {
+    ...currentState,
+    ...(course ? {course} : {}),
+    ...(section ? {section} : {}),
+  };
+  return <Navigate to={to} state={Object.keys(state).length > 0 ? state : null} replace />;
 }
 
 function AppShell() {
@@ -117,20 +119,20 @@ function AppShell() {
           <Routes location={displayLocation}>
             <Route path="/" element={<HomePage />} />
             <Route path="/about-us" element={<AboutPage />} />
-            <Route path="/courses-and-training" element={<CoursesPage />} />
+            <Route path="/courses" element={<CoursesPage />} />
             <Route
-              path="/uk-accounting-and-bookkeeping"
+              path="/uk-accounting"
               element={<UkAccountingPage />}
             />
             <Route path="/contact-us" element={<ContactPage />} />
             <Route path="/about" element={<LegacyRedirect to="/about-us" />} />
             <Route
-              path="/courses"
-              element={<LegacyRedirect to="/courses-and-training" />}
+              path="/courses-and-training"
+              element={<LegacyRedirect to="/courses" />}
             />
             <Route
-              path="/uk-accounting"
-              element={<LegacyRedirect to="/uk-accounting-and-bookkeeping" />}
+              path="/uk-accounting-and-bookkeeping"
+              element={<LegacyRedirect to="/uk-accounting" />}
             />
             <Route path="/contact" element={<LegacyRedirect to="/contact-us" />} />
             <Route path="*" element={<HomePage />} />

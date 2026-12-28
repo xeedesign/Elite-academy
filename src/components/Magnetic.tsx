@@ -53,6 +53,7 @@ interface MagneticLinkProps {
   strength?: number;
   onClick?: () => void;
   ariaLabel?: string;
+  state?: unknown;
 }
 
 export function MagneticLink({
@@ -62,11 +63,13 @@ export function MagneticLink({
   strength = 0.2,
   onClick,
   ariaLabel,
+  state,
 }: MagneticLinkProps) {
   const {ref, style, handleMouseMove, handleMouseLeave} = useMagnetic<HTMLAnchorElement>(strength);
   return (
     <Link
       to={to}
+      state={state}
       ref={ref}
       style={style}
       onMouseMove={handleMouseMove}

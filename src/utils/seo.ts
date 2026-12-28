@@ -1,5 +1,6 @@
 import {useEffect} from 'react';
 import {BRAND_ASSETS} from '../data/academyData';
+import {PRODUCTION_SITE_ORIGIN} from './site';
 
 interface BreadcrumbItem {
   name: string;
@@ -36,10 +37,9 @@ export function usePageMetadata({
       element.setAttribute('content', content);
     };
 
-    const origin = window.location.origin;
     const normalizedPath = path === '/' ? '/' : `/${path.replace(/^\/+|\/+$/g, '')}`;
-    const canonicalUrl = `${origin}${normalizedPath}`;
-    const resolvedImage = ogImage.startsWith('http') ? ogImage : `${origin}${ogImage}`;
+    const canonicalUrl = `${PRODUCTION_SITE_ORIGIN}${normalizedPath}`;
+    const resolvedImage = ogImage.startsWith('http') ? ogImage : `${PRODUCTION_SITE_ORIGIN}${ogImage}`;
     const parsedBreadcrumbs: BreadcrumbItem[] = JSON.parse(breadcrumbsKey);
 
     setMetaTag('meta[name="description"]', 'name', 'description', description);
@@ -70,7 +70,7 @@ export function usePageMetadata({
           '@type': 'ListItem',
           position: index + 1,
           name: crumb.name,
-          item: `${origin}${normalizedCrumbPath}`,
+          item: `${PRODUCTION_SITE_ORIGIN}${normalizedCrumbPath}`,
         };
       }),
     };

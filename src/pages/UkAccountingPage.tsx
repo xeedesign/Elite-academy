@@ -1,5 +1,5 @@
 import {useEffect, useRef} from 'react';
-import {useLocation} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
 import {
   ArrowUpRight,
   ChartColumn,
@@ -23,16 +23,20 @@ import {ContactCtaSection} from '../components/ContactCtaSection';
 export function UkAccountingPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-  const activeHash = location.hash ? location.hash.slice(1) : '';
+  const navigate = useNavigate();
+  const routeState = location.state as {section?: unknown} | null;
+  const activeSection =
+    (typeof routeState?.section === 'string' ? routeState.section : '') ||
+    location.hash.slice(1);
 
   usePageMetadata({
     title: 'UK Accounting & Bookkeeping Services | Elite Academy',
     description:
       'We provide end-to-end accounting support to clients across the UK including VAT Returns, Self-Assessment Tax Returns, Year-End Accounts & Corporation Tax, Tax Planning, Payroll, and Business Advisory.',
-    path: '/uk-accounting-and-bookkeeping',
+    path: '/uk-accounting',
     breadcrumbs: [
       {name: 'Home', path: '/'},
-      {name: 'UK Accounting & Bookkeeping', path: '/uk-accounting-and-bookkeeping'},
+      {name: 'UK Accounting & Bookkeeping', path: '/uk-accounting'},
     ],
     ogImage: BRAND_ASSETS.ukAdvisory,
   });
@@ -40,8 +44,15 @@ export function UkAccountingPage() {
   useGsapPageAnimations(pageRef);
 
   useEffect(() => {
-    if (!location.hash) return;
-    const id = location.hash.slice(1);
+    if (location.hash) {
+      navigate('/uk-accounting', {
+        replace: true,
+        state: {section: activeSection},
+      });
+      return;
+    }
+    if (!activeSection) return;
+    const id = activeSection;
     const target = document.getElementById(id);
     if (!target) return;
 
@@ -53,7 +64,7 @@ export function UkAccountingPage() {
     }, 120);
 
     return () => window.clearTimeout(timer);
-  }, [location.hash]);
+  }, [activeSection, location.hash, location.key, navigate]);
 
   const processIcons = [MessageSquareText, CloudUpload, ChartColumn, FileCheck2];
 
@@ -69,7 +80,8 @@ export function UkAccountingPage() {
         imageHeight={IMAGE_DIMENSIONS.editorial4x3.height}
       >
         <MagneticLink
-          to="/contact-us?course=UK%20Accounting%20%26%20Bookkeeping%20Services"
+          to="/contact-us"
+          state={{course: 'UK Accounting & Bookkeeping Services'}}
           className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-brand-teal text-brand-dark-navy rounded-md hover:bg-brand-light-teal shadow-sm transition-colors whitespace-nowrap"
         >
           <span>Enquire Now</span>
@@ -101,7 +113,7 @@ export function UkAccountingPage() {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             {UK_SERVICES.map((service) => {
-              const isHighlighted = activeHash === service.id;
+              const isHighlighted = activeSection === service.id;
               return (
                 <article
                   key={service.id}

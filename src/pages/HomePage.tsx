@@ -97,7 +97,7 @@ export function HomePage() {
 
               <div data-anim="hero-item" className="flex flex-wrap items-center gap-4 pt-2">
                 <MagneticLink
-                  to="/courses-and-training"
+                  to="/courses"
                   className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-semibold bg-brand-teal text-brand-dark-navy rounded-md hover:bg-brand-light-teal shadow-sm transition-colors whitespace-nowrap"
                 >
                   <span>Explore Courses</span>
@@ -369,7 +369,7 @@ export function HomePage() {
             </div>
 
             <MagneticLink
-              to="/courses-and-training"
+              to="/courses"
               className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-brand-navy text-brand-white rounded-md hover:bg-brand-teal hover:text-brand-dark-navy shadow-sm transition-colors whitespace-nowrap self-start md:self-auto group"
             >
               <span>View Courses</span>
@@ -429,7 +429,8 @@ export function HomePage() {
 
                   <div className="pt-4 border-t border-brand-light-grey/50">
                     <Link
-                      to={`/contact-us?course=${encodeURIComponent(course.title)}`}
+                      to="/contact-us"
+                      state={{course: course.title}}
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-navy hover:text-brand-teal transition-colors"
                     >
                       <span>Enquire for {course.title.split(' – ')[0]}</span>

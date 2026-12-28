@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {PRODUCTION_SITE_ORIGIN} from './src/utils/site.ts';
 
 export default defineConfig(() => {
   return {
@@ -77,6 +78,12 @@ export default defineConfig(() => {
             return html.replace('</head>', `    <meta ${attr}="${key}" content="${escaped}" />\n  </head>`);
           };
 
+          const setCanonical = (html: string, canonicalUrl: string) =>
+            html.replace(
+              /(<link\s+rel="canonical"\s+href=")[^"]*("\s*\/?>)/i,
+              `$1${escapeAttr(canonicalUrl)}$2`,
+            );
+
           const staticRoutes = [
             {
               path: '/about-us',
@@ -86,14 +93,14 @@ export default defineConfig(() => {
               ogImage: '/src/assets/images/about_mentoring_color_1797498828754.webp',
             },
             {
-              path: '/courses-and-training',
+              path: '/courses',
               title: 'Courses | Elite Academy – ACCA Tuition & Software Training',
               description:
                 'Explore ACCA Tuition – Online & Offline and Software Training in Xero, QuickBooks, Dext, Hubdoc, Clear Books, Power BI, Free\u00A0Agent and Iris at Elite Academy.',
               ogImage: '/src/assets/images/courses_software_color_1797498829888.webp',
             },
             {
-              path: '/uk-accounting-and-bookkeeping',
+              path: '/uk-accounting',
               title: 'UK Accounting & Bookkeeping Services | Elite Academy',
               description:
                 'We provide end-to-end accounting support to clients across the UK including VAT Returns, Self-Assessment Tax Returns, Year-End Accounts & Corporation Tax, Tax Planning, Payroll, and Business Advisory.',
@@ -109,6 +116,7 @@ export default defineConfig(() => {
           ];
 
           for (const route of staticRoutes) {
+            const canonicalUrl = `${PRODUCTION_SITE_ORIGIN}${route.path}`;
             let routeHtml = baseHtml.replace(
               /<title>[\s\S]*?<\/title>/i,
               `<title>${escapeText(route.title)}</title>`,
@@ -116,21 +124,28 @@ export default defineConfig(() => {
             routeHtml = setMeta(routeHtml, 'name', 'description', route.description);
             routeHtml = setMeta(routeHtml, 'property', 'og:title', route.title);
             routeHtml = setMeta(routeHtml, 'property', 'og:description', route.description);
+            routeHtml = setMeta(routeHtml, 'property', 'og:url', canonicalUrl);
             routeHtml = setMeta(routeHtml, 'property', 'og:image', route.ogImage);
             routeHtml = setMeta(routeHtml, 'name', 'twitter:title', route.title);
             routeHtml = setMeta(routeHtml, 'name', 'twitter:description', route.description);
             routeHtml = setMeta(routeHtml, 'name', 'twitter:image', route.ogImage);
+            routeHtml = setCanonical(routeHtml, canonicalUrl);
 
             const routeDir = path.join(distDir, route.path.replace(/^\/+/, ''));
             fs.mkdirSync(routeDir, {recursive: true});
             fs.writeFileSync(path.join(routeDir, 'index.html'), routeHtml, 'utf-8');
+            const cleanRouteFile = path.join(
+              distDir,
+              `${route.path.replace(/^\/+/, '')}.html`,
+            );
+            fs.writeFileSync(cleanRouteFile, routeHtml, 'utf-8');
           }
 
-          // Static redirect stubs for legacy shortened paths on hosts without rewrite rules
+          // Static redirect stubs for legacy paths on hosts without rewrite rules
           const legacyRedirects = [
             {from: '/about', to: '/about-us'},
-            {from: '/courses', to: '/courses-and-training'},
-            {from: '/uk-accounting', to: '/uk-accounting-and-bookkeeping'},
+            {from: '/courses-and-training', to: '/courses'},
+            {from: '/uk-accounting-and-bookkeeping', to: '/uk-accounting'},
             {from: '/contact', to: '/contact-us'},
           ];
 
@@ -143,9 +158,9 @@ export default defineConfig(() => {
     <meta charset="UTF-8" />
     <meta name="robots" content="noindex, follow" />
     <meta http-equiv="refresh" content="0; url=${item.to}" />
-    <link rel="canonical" href="${item.to}" />
+    <link rel="canonical" href="${PRODUCTION_SITE_ORIGIN}${item.to}" />
     <title>Redirecting…</title>
-    <script>window.location.replace(${JSON.stringify(item.to)} + window.location.search + window.location.hash);</script>
+    <script>window.location.replace(${JSON.stringify(item.to)});</script>
   </head>
   <body>
     <p>Redirecting to <a href="${item.to}">${item.to}</a>…</p>
@@ -159,17 +174,11 @@ export default defineConfig(() => {
           fs.copyFileSync(indexPath, path.join(distDir, '404.html'));
 
           // Static sitemap.xml fallback for pure static hosting deployments
-          const rawSiteUrl = process.env.SITE_URL?.trim();
-          const siteOrigin = (
-            rawSiteUrl && /^https?:\/\/[a-zA-Z0-9.:-]+$/.test(rawSiteUrl.replace(/\/+$/, ''))
-              ? rawSiteUrl
-              : 'https://eliteacademy.biz'
-          ).replace(/\/+$/, '');
           const allRoutes = ['/', ...staticRoutes.map((r) => r.path)];
           const sitemapXml = [
             '<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-            ...allRoutes.map((r) => `  <url>\n    <loc>${siteOrigin}${r}</loc>\n  </url>`),
+            ...allRoutes.map((r) => `  <url>\n    <loc>${PRODUCTION_SITE_ORIGIN}${r}</loc>\n  </url>`),
             '</urlset>',
           ].join('\n');
           fs.writeFileSync(path.join(distDir, 'sitemap.xml'), `${sitemapXml}\n`, 'utf-8');

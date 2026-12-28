@@ -8,17 +8,47 @@
       "permanent": true
     },
     {
-      "source": "/courses",
-      "destination": "/courses-and-training",
+      "source": "/courses-and-training",
+      "destination": "/courses",
       "permanent": true
     },
     {
-      "source": "/uk-accounting",
-      "destination": "/uk-accounting-and-bookkeeping",
+      "source": "/uk-accounting-and-bookkeeping",
+      "destination": "/uk-accounting",
       "permanent": true
     },
     {
       "source": "/contact",
+      "destination": "/contact-us",
+      "permanent": true
+    },
+    {
+      "source": "/about/",
+      "destination": "/about-us",
+      "permanent": true
+    },
+    {
+      "source": "/courses/",
+      "destination": "/courses",
+      "permanent": true
+    },
+    {
+      "source": "/uk-accounting/",
+      "destination": "/uk-accounting",
+      "permanent": true
+    },
+    {
+      "source": "/courses-and-training/",
+      "destination": "/courses",
+      "permanent": true
+    },
+    {
+      "source": "/uk-accounting-and-bookkeeping/",
+      "destination": "/uk-accounting",
+      "permanent": true
+    },
+    {
+      "source": "/contact/",
       "destination": "/contact-us",
       "permanent": true
     }

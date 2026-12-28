@@ -14,16 +14,16 @@ const PRIMARY_LEFT_LINKS = [
 ];
 
 const COURSES_TRAINING_MENU = [
-  {label: 'ACCA Tuition', to: '/courses-and-training#acca-tuition', hash: '#acca-tuition'},
+  {label: 'ACCA Tuition', to: '/courses', section: 'acca-tuition'},
   {
     label: 'Accounting & Bookkeeping Software Training',
-    to: '/courses-and-training#software-training',
-    hash: '#software-training',
+    to: '/courses',
+    section: 'software-training',
   },
   {
     label: 'UK Accounting & Bookkeeping – Live Practical Training',
-    to: '/courses-and-training#uk-live-practical-training',
-    hash: '#uk-live-practical-training',
+    to: '/courses',
+    section: 'uk-live-practical-training',
   },
 ];
 
@@ -31,6 +31,8 @@ const PRIMARY_RIGHT_LINKS = [{label: 'Contact Us', path: '/contact-us'}];
 
 export function Header() {
   const location = useLocation();
+  const routeState = location.state as {section?: unknown} | null;
+  const activeSection = typeof routeState?.section === 'string' ? routeState.section : '';
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [coursesMenuOpen, setCoursesMenuOpen] = useState(false);
@@ -56,7 +58,7 @@ export function Header() {
     setMobileCoursesOpen(false);
     setUkMenuOpen(false);
     setMobileUkOpen(false);
-  }, [location.pathname, location.hash]);
+  }, [location.key]);
 
   useEffect(() => {
     if (!mobileOpen && !coursesMenuOpen && !ukMenuOpen) return;
@@ -88,11 +90,11 @@ export function Header() {
   }, [mobileOpen, coursesMenuOpen, ukMenuOpen]);
 
   const isCoursesActive =
-    location.pathname === '/courses-and-training' ||
-    location.pathname.startsWith('/courses-and-training/');
+    location.pathname === '/courses' ||
+    location.pathname.startsWith('/courses/');
   const isUkActive =
-    location.pathname === '/uk-accounting-and-bookkeeping' ||
-    location.pathname.startsWith('/uk-accounting-and-bookkeeping/');
+    location.pathname === '/uk-accounting' ||
+    location.pathname.startsWith('/uk-accounting/');
 
   const renderDesktopLink = (item: {label: string; path: string}) => {
     const isActive =
@@ -183,7 +185,7 @@ export function Header() {
           >
             <div className="flex items-center gap-1 whitespace-nowrap">
               <Link
-                to="/courses-and-training"
+                to="/courses"
                 aria-current={isCoursesActive ? 'page' : undefined}
                 onClick={() => setCoursesMenuOpen(false)}
                 className={`group relative inline-flex items-center py-1.5 text-[15.25px] xl:text-[16px] font-medium tracking-wide whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
@@ -235,12 +237,13 @@ export function Header() {
             >
               <div className="bg-brand-white border border-brand-light-grey/70 rounded-lg shadow-xl py-2 overflow-hidden">
                 {COURSES_TRAINING_MENU.map((item) => {
-                  const isItemActive = isCoursesActive && location.hash === item.hash;
+                  const isItemActive = isCoursesActive && activeSection === item.section;
                   return (
                     <Link
-                      key={item.hash}
+                      key={item.section}
                       role="menuitem"
                       to={item.to}
+                      state={{section: item.section}}
                       onClick={() => setCoursesMenuOpen(false)}
                       className={`block px-4 py-2.5 text-sm leading-snug transition-colors cursor-pointer ${
                         isItemActive
@@ -268,7 +271,7 @@ export function Header() {
           >
             <div className="flex items-center gap-1 whitespace-nowrap">
               <Link
-                to="/uk-accounting-and-bookkeeping"
+                to="/uk-accounting"
                 aria-current={isUkActive ? 'page' : undefined}
                 onClick={() => setUkMenuOpen(false)}
                 className={`group relative inline-flex items-center py-1.5 text-[15.25px] xl:text-[16px] font-medium tracking-wide whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
@@ -320,12 +323,13 @@ export function Header() {
             >
               <div className="bg-brand-white border border-brand-light-grey/70 rounded-lg shadow-xl py-2 overflow-hidden">
                 {UK_SERVICES.map((service) => {
-                  const isItemActive = isUkActive && location.hash === `#${service.id}`;
+                  const isItemActive = isUkActive && activeSection === service.id;
                   return (
                     <Link
                       key={service.id}
                       role="menuitem"
-                      to={`/uk-accounting-and-bookkeeping#${service.id}`}
+                      to="/uk-accounting"
+                      state={{section: service.id}}
                       onClick={() => setUkMenuOpen(false)}
                       className={`block px-4 py-2.5 text-sm whitespace-nowrap transition-colors cursor-pointer ${
                         isItemActive
@@ -391,7 +395,7 @@ export function Header() {
             <div className="border-b border-brand-light-grey/45">
               <div className="flex items-center justify-between gap-2">
                 <Link
-                  to="/courses-and-training"
+                  to="/courses"
                   tabIndex={mobileOpen ? 0 : -1}
                   onClick={() => setMobileOpen(false)}
                   aria-current={isCoursesActive ? 'page' : undefined}
@@ -428,11 +432,12 @@ export function Header() {
               >
                 <div className="overflow-hidden pl-4 border-l border-brand-light-grey/70 flex flex-col">
                   {COURSES_TRAINING_MENU.map((item) => {
-                    const isItemActive = isCoursesActive && location.hash === item.hash;
+                    const isItemActive = isCoursesActive && activeSection === item.section;
                     return (
                       <Link
-                        key={item.hash}
+                        key={item.section}
                         to={item.to}
+                        state={{section: item.section}}
                         tabIndex={mobileOpen && mobileCoursesOpen ? 0 : -1}
                         onClick={() => {
                           setMobileCoursesOpen(false);
@@ -456,7 +461,7 @@ export function Header() {
             <div className="border-b border-brand-light-grey/45">
               <div className="flex items-center justify-between gap-2">
                 <Link
-                  to="/uk-accounting-and-bookkeeping"
+                  to="/uk-accounting"
                   tabIndex={mobileOpen ? 0 : -1}
                   onClick={() => setMobileOpen(false)}
                   aria-current={isUkActive ? 'page' : undefined}
@@ -493,11 +498,12 @@ export function Header() {
               >
                 <div className="overflow-hidden pl-4 border-l border-brand-light-grey/70 flex flex-col">
                   {UK_SERVICES.map((service) => {
-                    const isItemActive = isUkActive && location.hash === `#${service.id}`;
+                    const isItemActive = isUkActive && activeSection === service.id;
                     return (
                       <Link
                         key={service.id}
-                        to={`/uk-accounting-and-bookkeeping#${service.id}`}
+                        to="/uk-accounting"
+                        state={{section: service.id}}
                         tabIndex={mobileOpen && mobileUkOpen ? 0 : -1}
                         onClick={() => {
                           setMobileUkOpen(false);

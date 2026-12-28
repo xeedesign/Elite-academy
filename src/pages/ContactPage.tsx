@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
-import {useSearchParams} from 'react-router-dom';
+import emailjs from '@emailjs/browser';
+import {useLocation, useNavigate} from 'react-router-dom';
 import {
   AlertCircle,
   ArrowUpRight,
@@ -31,7 +32,6 @@ interface FormState {
   phone: string;
   interestedCourse: string;
   message: string;
-  botField: string;
 }
 
 const COURSE_OPTIONS = [
@@ -95,10 +95,34 @@ function validateAllFields(
   return errors;
 }
 
+function getSafeEmailJsDiagnostic(error: unknown, credentials: string[]) {
+  const responseError = error as {status?: unknown; text?: unknown};
+  const status = Number(responseError?.status);
+  let message =
+    typeof responseError?.text === 'string'
+      ? responseError.text
+      : error instanceof Error
+        ? error.message
+        : 'Unknown EmailJS error';
+
+  credentials.filter(Boolean).forEach((credential) => {
+    message = message.split(credential).join('[redacted]');
+  });
+  message = message
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted email]')
+    .replace(/\+?\d[\d\s().-]{5,}\d/g, '[redacted phone]');
+
+  return {
+    status: Number.isFinite(status) && status > 0 ? status : null,
+    message: message.slice(0, 240),
+  };
+}
+
 export function ContactPage() {
   const pageRef = useRef<HTMLDivElement>(null);
-  const formLoadedAtRef = useRef<number>(Date.now());
-  const [searchParams] = useSearchParams();
+  const submitInFlightRef = useRef(false);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   usePageMetadata({
     title: 'Contact Us | Elite Academy – Mumbai, India, UK & Gulf',
@@ -114,7 +138,11 @@ export function ContactPage() {
 
   useGsapPageAnimations(pageRef);
 
-  const courseParam = searchParams.get('course') || '';
+  const routeState = location.state as {course?: unknown} | null;
+  const courseParam =
+    (typeof routeState?.course === 'string' ? routeState.course : '') ||
+    new URLSearchParams(location.search).get('course') ||
+    '';
   const initialCourse =
     COURSE_OPTIONS.find((opt) => opt.toLowerCase() === courseParam.toLowerCase()) || '';
 
@@ -124,27 +152,29 @@ export function ContactPage() {
     phone: '',
     interestedCourse: initialCourse,
     message: '',
-    botField: '',
   });
   const [touched, setTouched] = useState<Partial<Record<FormFieldName, boolean>>>({});
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FormFieldName, string>>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [lastSubmittedKey, setLastSubmittedKey] = useState<string | null>(null);
   const [submitStatus, setSubmitStatus] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
 
   useEffect(() => {
-    const param = searchParams.get('course');
-    if (param) {
-      const matched = COURSE_OPTIONS.find((opt) => opt.toLowerCase() === param.toLowerCase());
-      if (matched) {
-        setFormData((prev) => ({...prev, interestedCourse: matched}));
-        setFieldErrors((prev) => ({...prev, interestedCourse: undefined}));
-      }
+    const matched = COURSE_OPTIONS.find((opt) => opt.toLowerCase() === courseParam.toLowerCase());
+    if (matched) {
+      setFormData((prev) => ({...prev, interestedCourse: matched}));
+      setFieldErrors((prev) => ({...prev, interestedCourse: undefined}));
     }
-  }, [searchParams]);
+
+    if (location.search || location.hash) {
+      navigate('/contact-us', {
+        replace: true,
+        state: matched ? {course: matched} : null,
+      });
+    }
+  }, [courseParam, location.hash, location.search, navigate]);
 
   const handleFieldChange = (field: FormFieldName, rawValue: string) => {
     setFormData((prev) => ({...prev, [field]: rawValue}));
@@ -162,7 +192,7 @@ export function ContactPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitting) return;
+    if (submitInFlightRef.current) return;
 
     setSubmitStatus(null);
     setTouched({
@@ -186,51 +216,39 @@ export function ContactPage() {
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
-    const submissionKey = `${formData.email.trim().toLowerCase()}|${formData.interestedCourse}|${formData.message.trim()}`;
-    if (lastSubmittedKey && lastSubmittedKey === submissionKey) {
-      setSubmitStatus({
-        type: 'error',
-        text: 'This enquiry was already submitted. Please modify your message if you need to send a follow-up.',
-      });
-      return;
-    }
-
+    submitInFlightRef.current = true;
     setSubmitting(true);
     try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          fullName: formData.fullName.trim(),
-          email: formData.email.trim(),
-          phone: formData.phone.trim(),
-          interestedCourse: formData.interestedCourse.trim(),
-          message: formData.message.trim(),
-          botField: formData.botField,
-          formLoadedAt: formLoadedAtRef.current,
-        }),
-      });
-      const payload = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        if (payload.fieldErrors && typeof payload.fieldErrors === 'object') {
-          setFieldErrors(payload.fieldErrors);
-        }
-        setSubmitStatus({
-          type: 'error',
-          text:
-            payload.error ||
-            'Unable to submit your enquiry right now. Please try emailing info@eliteacademy.biz or calling +91 9987482977.',
-        });
-        return;
+      const {
+        VITE_EMAILJS_SERVICE_ID: rawServiceId,
+        VITE_EMAILJS_TEMPLATE_ID: rawTemplateId,
+        VITE_EMAILJS_PUBLIC_KEY: rawPublicKey,
+      } = import.meta.env;
+      const VITE_EMAILJS_SERVICE_ID = rawServiceId?.trim();
+      const VITE_EMAILJS_TEMPLATE_ID = rawTemplateId?.trim();
+      const VITE_EMAILJS_PUBLIC_KEY = rawPublicKey?.trim();
+      if (!VITE_EMAILJS_SERVICE_ID || !VITE_EMAILJS_TEMPLATE_ID || !VITE_EMAILJS_PUBLIC_KEY) {
+        throw new Error('EmailJS environment variables are not configured.');
       }
 
-      setLastSubmittedKey(submissionKey);
+      const response = await emailjs.send(
+        VITE_EMAILJS_SERVICE_ID,
+        VITE_EMAILJS_TEMPLATE_ID,
+        {
+          name: formData.fullName.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          course: formData.interestedCourse.trim(),
+          message: formData.message.trim(),
+        },
+        {publicKey: VITE_EMAILJS_PUBLIC_KEY},
+      );
+      if (import.meta.env.DEV) {
+        console.info('[Enquiry form] EmailJS accepted submission', {status: response.status});
+      }
       setSubmitStatus({
         type: 'success',
-        text:
-          payload.message ||
-          'Thank you for your enquiry. Our team endeavours to answer all enquiries within 24 hours on business days.',
+        text: 'Thank you for your enquiry. Our team will get back to you shortly.',
       });
       setFormData({
         fullName: '',
@@ -238,16 +256,27 @@ export function ContactPage() {
         phone: '',
         interestedCourse: initialCourse,
         message: '',
-        botField: '',
       });
       setTouched({});
       setFieldErrors({});
-    } catch {
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        const credentials = [
+          import.meta.env.VITE_EMAILJS_SERVICE_ID,
+          import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+          import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
+        ];
+        console.error(
+          '[Enquiry form] EmailJS submission failed',
+          getSafeEmailJsDiagnostic(error, credentials),
+        );
+      }
       setSubmitStatus({
         type: 'error',
-        text: 'Network error while submitting your enquiry. Please contact us directly via email, phone, or WhatsApp.',
+        text: 'Unable to submit your enquiry. Please try again later.',
       });
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -415,25 +444,10 @@ export function ContactPage() {
                   name="enquiry"
                   method="POST"
                   data-netlify="true"
-                  netlify-honeypot="bot-field"
                   onSubmit={handleSubmit}
                   noValidate
                   className="space-y-5"
                 >
-                  <input type="hidden" name="form-name" value="enquiry" />
-                  <div className="hidden" aria-hidden="true">
-                    <label>
-                      Leave this empty:
-                      <input
-                        name="bot-field"
-                        tabIndex={-1}
-                        autoComplete="off"
-                        value={formData.botField}
-                        onChange={(e) => setFormData({...formData, botField: e.target.value})}
-                      />
-                    </label>
-                  </div>
-
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label

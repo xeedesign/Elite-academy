@@ -110,7 +110,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  to="/courses-and-training"
+                  to="/courses"
                   className="hover:text-brand-light-teal transition-colors cursor-pointer"
                 >
                   Courses &amp; Training
@@ -126,7 +126,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  to="/uk-accounting-and-bookkeeping"
+                  to="/uk-accounting"
                   className="hover:text-brand-light-teal transition-colors cursor-pointer"
                 >
                   UK Accounting &amp; Bookkeeping
@@ -146,7 +146,8 @@ export function Footer() {
                   className={course.id === 'acca-tuition' ? 'col-span-2' : ''}
                 >
                   <Link
-                    to={`/courses-and-training#${course.id}`}
+                    to="/courses"
+                    state={{section: course.id}}
                     className="hover:text-brand-light-teal transition-colors cursor-pointer"
                   >
                     {course.title}
