@@ -1,5 +1,5 @@
 import {useEffect, useRef} from 'react';
-import {useLocation, useNavigate} from 'react-router-dom';
+import {useLocation} from 'react-router-dom';
 import {
   ArrowUpRight,
   ChartColumn,
@@ -19,11 +19,11 @@ import {InternalBanner} from '../components/InternalBanner';
 import {BrandLogoIcon} from '../components/Icons';
 import {MagneticLink} from '../components/Magnetic';
 import {ContactCtaSection} from '../components/ContactCtaSection';
+import {getServiceAnchorId} from '../utils/sectionNavigation';
 
 export function UkAccountingPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-  const navigate = useNavigate();
   const routeState = location.state as {section?: unknown} | null;
   const activeSection =
     (typeof routeState?.section === 'string' ? routeState.section : '') ||
@@ -44,15 +44,8 @@ export function UkAccountingPage() {
   useGsapPageAnimations(pageRef);
 
   useEffect(() => {
-    if (location.hash) {
-      navigate('/uk-accounting', {
-        replace: true,
-        state: {section: activeSection},
-      });
-      return;
-    }
     if (!activeSection) return;
-    const id = activeSection;
+    const id = getServiceAnchorId(activeSection);
     const target = document.getElementById(id);
     if (!target) return;
 
@@ -64,7 +57,7 @@ export function UkAccountingPage() {
     }, 120);
 
     return () => window.clearTimeout(timer);
-  }, [activeSection, location.hash, location.key, navigate]);
+  }, [activeSection, location.hash, location.key]);
 
   const processIcons = [MessageSquareText, CloudUpload, ChartColumn, FileCheck2];
 
@@ -113,11 +106,12 @@ export function UkAccountingPage() {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             {UK_SERVICES.map((service) => {
-              const isHighlighted = activeSection === service.id;
+              const isHighlighted =
+                getServiceAnchorId(activeSection) === getServiceAnchorId(service.id);
               return (
                 <article
                   key={service.id}
-                  id={service.id}
+                  id={getServiceAnchorId(service.id)}
                   data-anim="stagger-item"
                   className={`scroll-mt-28 rounded-xl border p-7 sm:p-8 shadow-sm hover:shadow-md flex flex-col justify-between gap-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand-teal ${
                     isHighlighted

@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {Link, useLocation, useNavigate} from 'react-router-dom';
+import {Link, useLocation} from 'react-router-dom';
 import {ArrowUpRight, Check} from 'lucide-react';
 import {
   BRAND_ASSETS,
@@ -19,7 +19,6 @@ type CourseFilter = 'All' | 'ACCA Tuition' | 'Software Training';
 export function CoursesPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-  const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState<CourseFilter>('All');
   const routeState = location.state as {section?: unknown} | null;
   const activeSection =
@@ -44,10 +43,6 @@ export function CoursesPage() {
   const softwareCourses = COURSE_OFFERINGS.filter((c) => c.category === 'Software Training');
 
   useEffect(() => {
-    if (location.hash) {
-      navigate('/courses', {replace: true, state: {section: activeSection}});
-      return;
-    }
     if (!activeSection) return;
     const id = activeSection;
     if (
@@ -75,7 +70,7 @@ export function CoursesPage() {
     }, 260);
 
     return () => window.clearTimeout(timer);
-  }, [activeSection, activeFilter, location.hash, location.key, navigate]);
+  }, [activeSection, activeFilter, location.hash, location.key]);
 
   const showAcca = activeFilter === 'All' || activeFilter === 'ACCA Tuition';
   const showSoftware = activeFilter === 'All' || activeFilter === 'Software Training';

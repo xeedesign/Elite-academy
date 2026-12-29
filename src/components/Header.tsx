@@ -6,6 +6,10 @@ import {
   IMAGE_DIMENSIONS,
   UK_SERVICES,
 } from '../data/academyData';
+import {
+  getCourseAnchorPath,
+  getServiceAnchorPath,
+} from '../utils/sectionNavigation';
 import {MagneticLink} from './Magnetic';
 
 const PRIMARY_LEFT_LINKS = [
@@ -14,16 +18,14 @@ const PRIMARY_LEFT_LINKS = [
 ];
 
 const COURSES_TRAINING_MENU = [
-  {label: 'ACCA Tuition', to: '/courses', section: 'acca-tuition'},
+  {label: 'ACCA Tuition', to: getCourseAnchorPath('acca-tuition')},
   {
     label: 'Accounting & Bookkeeping Software Training',
-    to: '/courses',
-    section: 'software-training',
+    to: '/courses#software-training',
   },
   {
     label: 'UK Accounting & Bookkeeping – Live Practical Training',
-    to: '/courses',
-    section: 'uk-live-practical-training',
+    to: '/courses#uk-live-practical-training',
   },
 ];
 
@@ -31,8 +33,6 @@ const PRIMARY_RIGHT_LINKS = [{label: 'Contact Us', path: '/contact-us'}];
 
 export function Header() {
   const location = useLocation();
-  const routeState = location.state as {section?: unknown} | null;
-  const activeSection = typeof routeState?.section === 'string' ? routeState.section : '';
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [coursesMenuOpen, setCoursesMenuOpen] = useState(false);
@@ -237,13 +237,12 @@ export function Header() {
             >
               <div className="bg-brand-white border border-brand-light-grey/70 rounded-lg shadow-xl py-2 overflow-hidden">
                 {COURSES_TRAINING_MENU.map((item) => {
-                  const isItemActive = isCoursesActive && activeSection === item.section;
+                  const isItemActive = `${location.pathname}${location.hash}` === item.to;
                   return (
                     <Link
-                      key={item.section}
+                      key={item.to}
                       role="menuitem"
                       to={item.to}
-                      state={{section: item.section}}
                       onClick={() => setCoursesMenuOpen(false)}
                       className={`block px-4 py-2.5 text-sm leading-snug transition-colors cursor-pointer ${
                         isItemActive
@@ -323,13 +322,13 @@ export function Header() {
             >
               <div className="bg-brand-white border border-brand-light-grey/70 rounded-lg shadow-xl py-2 overflow-hidden">
                 {UK_SERVICES.map((service) => {
-                  const isItemActive = isUkActive && activeSection === service.id;
+                  const servicePath = getServiceAnchorPath(service.id);
+                  const isItemActive = `${location.pathname}${location.hash}` === servicePath;
                   return (
                     <Link
                       key={service.id}
                       role="menuitem"
-                      to="/uk-accounting"
-                      state={{section: service.id}}
+                      to={servicePath}
                       onClick={() => setUkMenuOpen(false)}
                       className={`block px-4 py-2.5 text-sm whitespace-nowrap transition-colors cursor-pointer ${
                         isItemActive
@@ -432,12 +431,11 @@ export function Header() {
               >
                 <div className="overflow-hidden pl-4 border-l border-brand-light-grey/70 flex flex-col">
                   {COURSES_TRAINING_MENU.map((item) => {
-                    const isItemActive = isCoursesActive && activeSection === item.section;
+                    const isItemActive = `${location.pathname}${location.hash}` === item.to;
                     return (
                       <Link
-                        key={item.section}
+                        key={item.to}
                         to={item.to}
-                        state={{section: item.section}}
                         tabIndex={mobileOpen && mobileCoursesOpen ? 0 : -1}
                         onClick={() => {
                           setMobileCoursesOpen(false);
@@ -498,12 +496,12 @@ export function Header() {
               >
                 <div className="overflow-hidden pl-4 border-l border-brand-light-grey/70 flex flex-col">
                   {UK_SERVICES.map((service) => {
-                    const isItemActive = isUkActive && activeSection === service.id;
+                    const servicePath = getServiceAnchorPath(service.id);
+                    const isItemActive = `${location.pathname}${location.hash}` === servicePath;
                     return (
                       <Link
                         key={service.id}
-                        to="/uk-accounting"
-                        state={{section: service.id}}
+                        to={servicePath}
                         tabIndex={mobileOpen && mobileUkOpen ? 0 : -1}
                         onClick={() => {
                           setMobileUkOpen(false);

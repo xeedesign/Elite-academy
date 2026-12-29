@@ -10,6 +10,7 @@ import {
   SITE_CONFIG,
 } from '../data/academyData';
 import {FacebookIcon, InstagramIcon, WhatsAppIcon} from './Icons';
+import {getCourseAnchorPath} from '../utils/sectionNavigation';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -146,8 +147,7 @@ export function Footer() {
                   className={course.id === 'acca-tuition' ? 'col-span-2' : ''}
                 >
                   <Link
-                    to="/courses"
-                    state={{section: course.id}}
+                    to={getCourseAnchorPath(course.id)}
                     className="hover:text-brand-light-teal transition-colors cursor-pointer"
                   >
                     {course.title}

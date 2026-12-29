@@ -1,1 +1,1 @@
-export const PRODUCTION_SITE_ORIGIN = 'https://eliteacademy.biz';
+export const PRODUCTION_SITE_ORIGIN = 'https://www.eliteacademy.biz';
